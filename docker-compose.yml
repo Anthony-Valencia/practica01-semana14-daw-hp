@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:15
+    container_name: techstock-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - techstock-network
+    # NO se expone el puerto al host (la DB solo es accesible internamente)
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: techstock-web
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - techstock-network
+
+volumes:
+  postgres_data:
+
+networks:
+  techstock-network:
+    driver: bridge
